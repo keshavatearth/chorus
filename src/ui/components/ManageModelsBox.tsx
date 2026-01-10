@@ -465,10 +465,20 @@ export function ManageModelsBox({
             (m) => getProviderName(m.modelId) === "openrouter",
         );
 
+        const providerModels = systemModels.filter((m) => {
+            const provider = getProviderName(m.modelId);
+            return (
+                provider !== "openrouter" &&
+                provider !== "ollama" &&
+                provider !== "lmstudio"
+            );
+        });
+
         return {
             custom: filterBySearch(userModels, searchTerms),
             local: filterBySearch(localModels, searchTerms),
             openrouter: filterBySearch(openrouterModels, searchTerms),
+            providers: filterBySearch(providerModels, searchTerms),
         };
     }, [modelConfigs.data, searchQuery]);
 
@@ -579,6 +589,19 @@ export function ManageModelsBox({
                 </div>
                 <CommandList ref={listRef}>
                     <CommandEmpty>No models found</CommandEmpty>
+
+                    {/* Provider Models */}
+                    {modelGroups.providers.length > 0 && (
+                        <ModelGroup
+                            heading="Providers"
+                            models={modelGroups.providers}
+                            checkedModelConfigIds={checkedModelConfigIds}
+                            mode={mode}
+                            onToggleModelConfig={handleToggleModelConfig}
+                            onAddApiKey={handleAddApiKey}
+                            groupId="providers"
+                        />
+                    )}
 
                     {/* OpenRouter Models - main list */}
                     {(modelGroups.openrouter.length > 0 ||
