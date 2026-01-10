@@ -102,7 +102,10 @@ import { dialogActions } from "@core/infra/DialogStore";
 import { ANTHROPIC_IMPORT_PREFIX } from "@core/chorus/importers/AnthropicImporter";
 import { OPENAI_IMPORT_PREFIX } from "@core/chorus/importers/OpenAIImporter";
 import { MoveToProjectDropdown } from "./MoveToProjectDropdown";
-import { resizeAndStoreFileData } from "@core/chorus/AttachmentsHelpers";
+import {
+    resizeAndStoreFileData,
+    uint8ArrayToArrayBuffer,
+} from "@core/chorus/AttachmentsHelpers";
 import {
     ResizablePanelGroup,
     ResizablePanel,
@@ -264,7 +267,7 @@ function ContextLimitError({ chatId }: { chatId: string }) {
                         let newStoredPath: string;
                         if (originalAttachment.type === "image") {
                             const file = new File(
-                                [fileData],
+                                [uint8ArrayToArrayBuffer(fileData)],
                                 originalAttachment.originalName,
                                 {
                                     type: `image/${originalAttachment.originalName.split(".").pop()}`,
@@ -275,7 +278,7 @@ function ContextLimitError({ chatId }: { chatId: string }) {
                         } else {
                             // For non-images, we need to create a temporary file first
                             const tempFile = new File(
-                                [fileData],
+                                [uint8ArrayToArrayBuffer(fileData)],
                                 originalAttachment.originalName,
                             );
                             const result =

@@ -37,6 +37,12 @@ export const canScrape = () => {
     return scrapeTimestamps.length < MAX_SCRAPES_PER_MINUTE;
 };
 
+export const uint8ArrayToArrayBuffer = (data: Uint8Array): ArrayBuffer => {
+    const buffer = new ArrayBuffer(data.byteLength);
+    new Uint8Array(buffer).set(data);
+    return buffer;
+};
+
 // Core image resizing function that both other functions can use
 export async function resizeImageCore(
     fileData: Uint8Array,
@@ -101,7 +107,9 @@ export async function resizeImageCompression(file: File): Promise<File> {
     const { resizedData } = await resizeImageCore(uint8Arr, file.name);
 
     // Create a new File object from the resized data
-    return new File([resizedData], file.name, { type: file.type });
+    return new File([uint8ArrayToArrayBuffer(resizedData)], file.name, {
+        type: file.type,
+    });
 }
 
 export const fileTypeToAttachmentType = (
@@ -160,7 +168,7 @@ export async function getFileFromPath(filePath: string): Promise<File> {
     const fileName = path.basename(filePath);
 
     // Create and return the File object
-    return new File([fileData], fileName, {
+    return new File([uint8ArrayToArrayBuffer(fileData)], fileName, {
         type: mimeType,
         lastModified: Date.now(),
     });
@@ -254,8 +262,9 @@ export async function convertPdfToPng(filePath: string): Promise<string[]> {
 
         // Render PDF page to canvas
         await page.render({
+            canvas,
             canvasContext: context,
-            viewport: viewport,
+            viewport,
         }).promise;
 
         // Convert canvas to PNG data URL

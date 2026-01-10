@@ -2,6 +2,6 @@
     "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
     "*.{json,md,html,css}": ["prettier --write"],
     "src-tauri/src/migrations.rs": [
-        "pnpm run generate-schema && git add SQL_SCHEMA.md"
+        "bun run generate-schema && git add SQL_SCHEMA.md"
     ]
 }
