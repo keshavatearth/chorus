@@ -46,6 +46,7 @@ import * as AppMetadataAPI from "@core/chorus/api/AppMetadataAPI";
 import { hasApiKey } from "@core/utilities/ProxyUtils";
 import * as ModelsAPI from "@core/chorus/api/ModelsAPI";
 import * as MessageAPI from "@core/chorus/api/MessageAPI";
+import { useSettings } from "./hooks/useSettings";
 
 // Helper function to filter models by search terms
 const filterBySearch = (models: ModelConfig[], searchTerms: string[]) => {
@@ -59,6 +60,29 @@ const filterBySearch = (models: ModelConfig[], searchTerms: string[]) => {
                 providerLabel.toLowerCase().includes(term),
         );
     });
+};
+
+// Helper function to format pricing for display (per million tokens)
+const formatPricing = (model: ModelConfig): string | null => {
+    if (
+        model.promptPricePerToken === undefined ||
+        model.completionPricePerToken === undefined
+    ) {
+        return null;
+    }
+
+    const inputPricePerMillion = model.promptPricePerToken * 1_000_000;
+    const outputPricePerMillion = model.completionPricePerToken * 1_000_000;
+
+    // Format with appropriate decimal places
+    const formatPrice = (price: number): string => {
+        if (price >= 100) return price.toFixed(0);
+        if (price >= 10) return price.toFixed(1);
+        if (price >= 1) return price.toFixed(2);
+        return price.toFixed(3);
+    };
+
+    return `$${formatPrice(inputPricePerMillion)} / $${formatPrice(outputPricePerMillion)} per 1M tokens`;
 };
 
 // Helper function to check if a model is still considered "new"
@@ -132,6 +156,7 @@ function ModelGroup({
     emptyState,
     onAddApiKey,
     groupId,
+    showCost,
 }: {
     heading: React.ReactNode;
     models: ModelConfig[];
@@ -142,6 +167,7 @@ function ModelGroup({
     emptyState?: React.ReactNode;
     onAddApiKey: () => void;
     groupId?: string;
+    showCost: boolean;
 }) {
     const { data: apiKeys } = AppMetadataAPI.useApiKeys();
 
@@ -215,6 +241,11 @@ function ModelGroup({
                                             </Badge>
                                         )}
                                     </div>
+                                    {showCost && formatPricing(m) && (
+                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                            {formatPricing(m)}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                             <div className="flex items-center gap-1">
@@ -309,6 +340,8 @@ export function ManageModelsBox({
     const modelConfigs = ModelsAPI.useModelConfigs();
     const showOpenRouter = AppMetadataAPI.useShowOpenRouter();
     const setShowOpenRouterMutation = AppMetadataAPI.useSetShowOpenRouter();
+    const settings = useSettings();
+    const showCost = settings?.showCost ?? false;
 
     const selectedSingleModelConfig = useMemo(() => {
         if (mode.type === "single") {
@@ -465,20 +498,32 @@ export function ManageModelsBox({
             (m) => getProviderName(m.modelId) === "openrouter",
         );
 
-        const providerModels = systemModels.filter((m) => {
-            const provider = getProviderName(m.modelId);
-            return (
-                provider !== "openrouter" &&
-                provider !== "ollama" &&
-                provider !== "lmstudio"
-            );
-        });
+        // Direct provider models grouped by provider
+        const directProviders = [
+            "anthropic",
+            "openai",
+            "google",
+            "perplexity",
+            "grok",
+        ] as const;
+
+        const directByProvider = Object.fromEntries(
+            directProviders.map((provider) => [
+                provider,
+                filterBySearch(
+                    systemModels.filter(
+                        (m) => getProviderName(m.modelId) === provider,
+                    ),
+                    searchTerms,
+                ),
+            ]),
+        ) as Record<(typeof directProviders)[number], ModelConfig[]>;
 
         return {
             custom: filterBySearch(userModels, searchTerms),
             local: filterBySearch(localModels, searchTerms),
             openrouter: filterBySearch(openrouterModels, searchTerms),
-            providers: filterBySearch(providerModels, searchTerms),
+            directByProvider,
         };
     }, [modelConfigs.data, searchQuery]);
 
@@ -590,19 +635,6 @@ export function ManageModelsBox({
                 <CommandList ref={listRef}>
                     <CommandEmpty>No models found</CommandEmpty>
 
-                    {/* Provider Models */}
-                    {modelGroups.providers.length > 0 && (
-                        <ModelGroup
-                            heading="Providers"
-                            models={modelGroups.providers}
-                            checkedModelConfigIds={checkedModelConfigIds}
-                            mode={mode}
-                            onToggleModelConfig={handleToggleModelConfig}
-                            onAddApiKey={handleAddApiKey}
-                            groupId="providers"
-                        />
-                    )}
-
                     {/* OpenRouter Models - main list */}
                     {(modelGroups.openrouter.length > 0 ||
                         searchQuery === "") && (
@@ -636,6 +668,7 @@ export function ManageModelsBox({
                             onToggleModelConfig={handleToggleModelConfig}
                             onAddApiKey={handleAddApiKey}
                             groupId="openrouter"
+                            showCost={showCost}
                             refreshButton={
                                 showOpenRouter && (
                                     <div className="flex items-center gap-1">
@@ -710,6 +743,68 @@ export function ManageModelsBox({
                         />
                     )}
 
+                    {/* Direct Provider Models (Anthropic, OpenAI, Google, etc.) */}
+                    {modelGroups.directByProvider.anthropic.length > 0 && (
+                        <ModelGroup
+                            heading="Anthropic"
+                            models={modelGroups.directByProvider.anthropic}
+                            checkedModelConfigIds={checkedModelConfigIds}
+                            mode={mode}
+                            onToggleModelConfig={handleToggleModelConfig}
+                            onAddApiKey={handleAddApiKey}
+                            groupId="anthropic"
+                            showCost={showCost}
+                        />
+                    )}
+                    {modelGroups.directByProvider.openai.length > 0 && (
+                        <ModelGroup
+                            heading="OpenAI"
+                            models={modelGroups.directByProvider.openai}
+                            checkedModelConfigIds={checkedModelConfigIds}
+                            mode={mode}
+                            onToggleModelConfig={handleToggleModelConfig}
+                            onAddApiKey={handleAddApiKey}
+                            groupId="openai"
+                            showCost={showCost}
+                        />
+                    )}
+                    {modelGroups.directByProvider.google.length > 0 && (
+                        <ModelGroup
+                            heading="Google"
+                            models={modelGroups.directByProvider.google}
+                            checkedModelConfigIds={checkedModelConfigIds}
+                            mode={mode}
+                            onToggleModelConfig={handleToggleModelConfig}
+                            onAddApiKey={handleAddApiKey}
+                            groupId="google"
+                            showCost={showCost}
+                        />
+                    )}
+                    {modelGroups.directByProvider.grok.length > 0 && (
+                        <ModelGroup
+                            heading="Grok"
+                            models={modelGroups.directByProvider.grok}
+                            checkedModelConfigIds={checkedModelConfigIds}
+                            mode={mode}
+                            onToggleModelConfig={handleToggleModelConfig}
+                            onAddApiKey={handleAddApiKey}
+                            groupId="grok"
+                            showCost={showCost}
+                        />
+                    )}
+                    {modelGroups.directByProvider.perplexity.length > 0 && (
+                        <ModelGroup
+                            heading="Perplexity"
+                            models={modelGroups.directByProvider.perplexity}
+                            checkedModelConfigIds={checkedModelConfigIds}
+                            mode={mode}
+                            onToggleModelConfig={handleToggleModelConfig}
+                            onAddApiKey={handleAddApiKey}
+                            groupId="perplexity"
+                            showCost={showCost}
+                        />
+                    )}
+
                     {/* Custom Models */}
                     {modelGroups.custom.length > 0 && (
                         <ModelGroup
@@ -735,6 +830,7 @@ export function ManageModelsBox({
                             onToggleModelConfig={handleToggleModelConfig}
                             onAddApiKey={handleAddApiKey}
                             groupId="custom"
+                            showCost={showCost}
                         />
                     )}
 
@@ -747,6 +843,7 @@ export function ManageModelsBox({
                         onToggleModelConfig={handleToggleModelConfig}
                         onAddApiKey={handleAddApiKey}
                         groupId="local"
+                        showCost={showCost}
                         refreshButton={
                             <button
                                 onClick={(e) => {

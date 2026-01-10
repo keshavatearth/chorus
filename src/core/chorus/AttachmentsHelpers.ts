@@ -263,7 +263,6 @@ export async function convertPdfToPng(filePath: string): Promise<string[]> {
         // Render PDF page to canvas
         await page.render({
             canvas,
-            canvasContext: context,
             viewport,
         }).promise;
 

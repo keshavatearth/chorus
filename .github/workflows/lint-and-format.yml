@@ -44,3 +44,6 @@ jobs:
 
       - name: Run ESLint
         run: bun run lint
+
+      - name: Run TypeScript check
+        run: bun exec tsc

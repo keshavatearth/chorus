@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -34,7 +34,7 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
             setIsSaving(false);
         }
         onComplete();
-    }, [onComplete, openRouterKey, queryClient]);
+    }, [openRouterKey, queryClient, onComplete]);
 
     // Allow pressing Enter to continue quickly
     useEffect(() => {
@@ -51,7 +51,7 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
 
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [handleNextStep, handleSaveAndComplete, onboardingStep]);
+    }, [onboardingStep, handleNextStep, handleSaveAndComplete]);
 
     if (onboardingStep === 0) {
         return (

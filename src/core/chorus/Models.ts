@@ -200,6 +200,17 @@ export type ModelConfig = {
     isDefault: boolean;
     budgetTokens?: number; // optional token budget for thinking mode
     reasoningEffort?: "low" | "medium" | "high";
+
+    // pricing (from models table)
+    promptPricePerToken?: number;
+    completionPricePerToken?: number;
+};
+
+export type UsageData = {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    generation_id?: string; // OpenRouter generation ID for fetching actual costs
 };
 
 export type StreamResponseParams = {
@@ -211,6 +222,7 @@ export type StreamResponseParams = {
     onComplete: (
         finalMessage?: string,
         toolCalls?: UserToolCall[],
+        usageData?: UsageData,
     ) => Promise<void>;
     onError: (errorMessage: string) => void;
     additionalHeaders?: Record<string, string>;
@@ -313,16 +325,22 @@ export async function saveModelAndDefaultConfig(
     db: Database,
     model: Model,
     modelConfigDisplayName: string,
+    pricing?: {
+        promptPricePerToken?: number;
+        completionPricePerToken?: number;
+    },
 ): Promise<void> {
     // insert or replace is important. this way I can have a refresh where Ollama / LM studio models are set to disabled if they're not running, and enabled if they are
     await db.execute(
-        "INSERT OR REPLACE INTO models (id, display_name, is_enabled, supported_attachment_types, is_internal) VALUES (?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO models (id, display_name, is_enabled, supported_attachment_types, is_internal, prompt_price_per_token, completion_price_per_token) VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
             model.id,
             model.displayName,
             model.isEnabled ? 1 : 0,
             model.supportedAttachmentTypes,
             model.isInternal ? 1 : 0,
+            pricing?.promptPricePerToken ?? null,
+            pricing?.completionPricePerToken ?? null,
         ],
     );
     await db.execute(
@@ -330,32 +348,6 @@ export async function saveModelAndDefaultConfig(
         [model.id, modelConfigDisplayName, "system", model.id, ""],
     );
 }
-
-// List of OpenRouter models that support image attachments
-export const IMAGE_SUPPORTED_OPENROUTER_MODELS: string[] = [
-    "meta-llama/llama-4-scout",
-    "meta-llama/llama-4-maverick",
-    "deepseek/deepseek-r1",
-    "deepseek/deepseek-r1-0528",
-    "deepseek/deepseek-chat",
-    "google/gemini-2.0-flash-001",
-    "anthropic/claude-3-sonnet",
-    "anthropic/claude-3.5-sonnet",
-    "anthropic/claude-3.5-haiku",
-    "anthropic/claude-opus-4.5",
-    "google/gemini-flash-1.5",
-    "google/gemini-pro",
-    "google/gemini-pro-vision",
-    "meta-llama/llama-3.3-70b-instruct",
-    "openai/chatgpt-4o-latest",
-    "openai/gpt-3.5-turbo",
-    "openai/gpt-4",
-    "openai/gpt-4o",
-    "openai/gpt-4o-mini",
-    "openai/o1",
-    "openai/o1-preview",
-    "x-ai/grok-4",
-];
 
 /**
  * Downloads models from external sources to refresh the database.
@@ -379,7 +371,19 @@ export async function downloadOpenRouterModels(db: Database): Promise<number> {
         return 0;
     }
     const { data: openRouterModels } = (await response.json()) as {
-        data: { id: string; name: string }[];
+        data: {
+            id: string;
+            name: string;
+            architecture?: {
+                input_modalities?: string[];
+            };
+            pricing: {
+                prompt: string;
+                completion: string;
+                request?: string;
+                image?: string;
+            };
+        }[];
     };
 
     await db.execute(
@@ -387,10 +391,22 @@ export async function downloadOpenRouterModels(db: Database): Promise<number> {
     );
 
     await Promise.all(
-        openRouterModels.map((model: { id: string; name: string }) => {
-            const supportsImages = IMAGE_SUPPORTED_OPENROUTER_MODELS.includes(
-                model.id,
-            );
+        openRouterModels.map((model) => {
+            // Check if the model supports images based on API metadata
+            // Use Array.isArray check to ensure input_modalities is an array before calling includes
+            const supportsImages =
+                Array.isArray(model.architecture?.input_modalities) &&
+                model.architecture.input_modalities.includes("image");
+
+            // Parse and validate pricing data
+            const promptPrice = parseFloat(model.pricing.prompt);
+            const completionPrice = parseFloat(model.pricing.completion);
+            const hasPricing =
+                !isNaN(promptPrice) &&
+                !isNaN(completionPrice) &&
+                isFinite(promptPrice) &&
+                isFinite(completionPrice);
+
             return saveModelAndDefaultConfig(
                 db,
                 {
@@ -403,6 +419,12 @@ export async function downloadOpenRouterModels(db: Database): Promise<number> {
                     isInternal: false,
                 },
                 `${model.name}`,
+                hasPricing
+                    ? {
+                          promptPricePerToken: promptPrice,
+                          completionPricePerToken: completionPrice,
+                      }
+                    : undefined,
             );
         }),
     );

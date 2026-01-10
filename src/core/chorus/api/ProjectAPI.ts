@@ -6,7 +6,8 @@ import * as Prompts from "../prompts/prompts";
 import { produce } from "immer";
 import { useGetMessageSets } from "./MessageAPI";
 import { llmConversation } from "../ChatState";
-import { simpleSummarizeLLM } from "../simpleLLM";
+import { simpleLLM } from "../simpleLLM";
+import { SimpleCompletionMode } from "../ModelProviders/simple/ISimpleCompletionProvider";
 import _ from "lodash";
 import { useNavigate } from "react-router-dom";
 import { db } from "../DB";
@@ -42,6 +43,8 @@ export type Project = {
     contextText?: string;
     magicProjectsEnabled: boolean;
     isImported: boolean;
+    // Cost tracking
+    totalCostUsd?: number;
 };
 
 export type Projects = {
@@ -59,6 +62,7 @@ type ProjectDBRow = {
     magic_projects_enabled: number;
     context_text?: string;
     is_imported: number;
+    total_cost_usd: number | null;
 };
 
 function readProject(row: ProjectDBRow): Project {
@@ -71,13 +75,14 @@ function readProject(row: ProjectDBRow): Project {
         contextText: row.context_text,
         magicProjectsEnabled: row.magic_projects_enabled === 1,
         isImported: row.is_imported === 1,
+        totalCostUsd: row.total_cost_usd ?? undefined,
     };
 }
 
 export async function fetchProjects(): Promise<Project[]> {
     return await db
         .select<ProjectDBRow[]>(
-            `SELECT id, name, updated_at, created_at, is_collapsed, magic_projects_enabled, is_imported
+            `SELECT id, name, updated_at, created_at, is_collapsed, magic_projects_enabled, is_imported, total_cost_usd
             FROM projects
             ORDER BY updated_at DESC`,
         )
@@ -401,11 +406,10 @@ function useRegenerateProjectContextSummary() {
                 .map((m) => `${m.role}: ${m.content}`)
                 .join("\n\n");
 
-            const summary = await simpleSummarizeLLM(
+            const summary = await simpleLLM(
                 Prompts.PROJECT_CONTEXT_SUMMARY_PROMPT(conversationText),
                 {
-                    // NOTE: If you change this model _provider_, you'll need to update the response handling in simpleSummarizeLLM.ts
-                    model: "gemini-2.5-flash",
+                    model: SimpleCompletionMode.SUMMARIZER,
                     maxTokens: 8192,
                 },
             );
