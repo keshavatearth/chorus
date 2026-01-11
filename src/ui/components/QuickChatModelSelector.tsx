@@ -55,25 +55,7 @@ export function QuickChatModelSelector({
         (model: ModelConfig) => {
             // Get the provider for this model
             const provider = getProviderName(model.modelId);
-
-            // Local models (ollama, lmstudio) don't require API keys
-            if (provider === "ollama" || provider === "lmstudio") {
-                return true;
-            }
-
-            // If user has API key for this provider, allow it
-            if (
-                apiKeys &&
-                provider &&
-                hasApiKey(
-                    provider.toLowerCase() as keyof typeof apiKeys,
-                    apiKeys,
-                )
-            ) {
-                return true;
-            }
-
-            return false;
+            return Boolean(apiKeys && hasApiKey(provider, apiKeys));
         },
         [apiKeys],
     );

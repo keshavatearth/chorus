@@ -46,4 +46,4 @@ jobs:
         run: bun run lint
 
       - name: Run TypeScript check
-        run: bun exec tsc
+        run: bunx tsc --noEmit

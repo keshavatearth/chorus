@@ -20,7 +20,7 @@ fi
 echo "✅ All lint and format checks passed!"
 
 echo "Running bun tsc..."
-bun exec tsc
+bunx tsc --noEmit
 
 # Step 0: Pull latest from origin/main
 echo "📥 Pulling latest changes from origin/main..."

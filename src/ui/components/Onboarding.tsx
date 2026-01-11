@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 export default function Onboarding({ onComplete }: { onComplete: () => void }) {
     const onboardingStep = AppMetadataAPI.useOnboardingStep();
     const setOnboardingStep = AppMetadataAPI.useSetOnboardingStep();
-    const [openRouterKey, setOpenRouterKey] = useState("");
+    const [openAiKey, setOpenAiKey] = useState("");
     const [isSaving, setIsSaving] = useState(false);
     const queryClient = useQueryClient();
 
@@ -18,13 +18,13 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
     }, [setOnboardingStep]);
 
     const handleSaveAndComplete = useCallback(async () => {
-        if (openRouterKey.trim()) {
+        if (openAiKey.trim()) {
             setIsSaving(true);
             const settingsManager = SettingsManager.getInstance();
             const currentSettings = await settingsManager.get();
             const newApiKeys = {
                 ...currentSettings.apiKeys,
-                openrouter: openRouterKey.trim(),
+                openai: openAiKey.trim(),
             };
             await settingsManager.set({
                 ...currentSettings,
@@ -34,7 +34,7 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
             setIsSaving(false);
         }
         onComplete();
-    }, [openRouterKey, queryClient, onComplete]);
+    }, [openAiKey, queryClient, onComplete]);
 
     // Allow pressing Enter to continue quickly
     useEffect(() => {
@@ -82,7 +82,7 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
         );
     }
 
-    // Step 2: OpenRouter API key
+    // Step 2: API key
     return (
         <div
             data-tauri-drag-region
@@ -96,25 +96,25 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
                     <p className="text-muted-foreground">
                         Chorus runs on API keys. We recommend{" "}
                         <a
-                            href="https://openrouter.ai/keys"
+                            href="https://platform.openai.com/api-keys"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-primary underline underline-offset-4"
                         >
-                            OpenRouter
+                            OpenAI
                         </a>{" "}
                         to get started.
                     </p>
                 </div>
 
                 <div className="space-y-2 text-left">
-                    <Label htmlFor="openrouter-key">OpenRouter API Key</Label>
+                    <Label htmlFor="openai-key">OpenAI API Key</Label>
                     <Input
-                        id="openrouter-key"
+                        id="openai-key"
                         type="password"
-                        placeholder="sk-or-..."
-                        value={openRouterKey}
-                        onChange={(e) => setOpenRouterKey(e.target.value)}
+                        placeholder="sk-..."
+                        value={openAiKey}
+                        onChange={(e) => setOpenAiKey(e.target.value)}
                         autoFocus
                     />
                     <p className="text-xs text-muted-foreground">
@@ -128,7 +128,7 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
                         onClick={() => void handleSaveAndComplete()}
                         disabled={isSaving}
                     >
-                        {openRouterKey.trim()
+                        {openAiKey.trim()
                             ? "Save and continue"
                             : "Skip for now"}{" "}
                         <span className="text-sm">↵</span>

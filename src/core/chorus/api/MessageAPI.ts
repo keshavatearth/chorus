@@ -39,11 +39,7 @@ import {
     getApiKeys,
     getCustomBaseUrl,
 } from "./AppMetadataAPI";
-import {
-    calculateCost,
-    updateChatAndProjectCosts,
-    fetchOpenRouterCost,
-} from "./CostAPI";
+import { calculateCost, updateChatAndProjectCosts } from "./CostAPI";
 import {
     projectQueries,
     useGetProjectContextLLMMessage,
@@ -1125,41 +1121,20 @@ export function useStreamMessagePart() {
 
                 const hasToolCalls = toolCalls && toolCalls.length > 0;
 
-                // Calculate cost - use OpenRouter's actual cost when available
+                // Calculate cost (when we have both token usage and pricing)
                 let costUsd: number | undefined;
-                let actualPromptTokens = usageData?.prompt_tokens;
-                let actualCompletionTokens = usageData?.completion_tokens;
+                const actualPromptTokens = usageData?.prompt_tokens;
+                const actualCompletionTokens = usageData?.completion_tokens;
 
-                // For OpenRouter models with generation ID, fetch actual costs
                 if (
-                    usageData?.generation_id &&
-                    modelConfig.modelId.startsWith("openrouter::") &&
-                    apiKeys.openrouter
-                ) {
-                    const openRouterCost = await fetchOpenRouterCost(
-                        usageData.generation_id,
-                        apiKeys.openrouter,
-                    );
-                    if (openRouterCost) {
-                        costUsd = openRouterCost.cost;
-                        // Use native token counts from OpenRouter
-                        actualPromptTokens = openRouterCost.promptTokens;
-                        actualCompletionTokens =
-                            openRouterCost.completionTokens;
-                    }
-                }
-
-                // Fallback to calculated cost for non-OpenRouter or if fetch failed
-                if (
-                    costUsd === undefined &&
-                    usageData?.prompt_tokens !== undefined &&
-                    usageData?.completion_tokens !== undefined &&
+                    actualPromptTokens !== undefined &&
+                    actualCompletionTokens !== undefined &&
                     modelConfig.promptPricePerToken !== undefined &&
                     modelConfig.completionPricePerToken !== undefined
                 ) {
                     costUsd = calculateCost(
-                        usageData.prompt_tokens,
-                        usageData.completion_tokens,
+                        actualPromptTokens,
+                        actualCompletionTokens,
                         modelConfig.promptPricePerToken,
                         modelConfig.completionPricePerToken,
                     );
@@ -1450,48 +1425,26 @@ export function useStreamMessageLegacy() {
                     streamingToken,
                 );
 
-                // Calculate cost - use OpenRouter's actual cost when available
+                // Calculate cost (when we have both token usage and pricing)
                 let costUsd: number | undefined;
-                let actualPromptTokens = usageData?.prompt_tokens;
-                let actualCompletionTokens = usageData?.completion_tokens;
+                const actualPromptTokens = usageData?.prompt_tokens;
+                const actualCompletionTokens = usageData?.completion_tokens;
 
-                // For OpenRouter models with generation ID, fetch actual costs
                 if (
-                    usageData?.generation_id &&
-                    modelConfig.modelId.startsWith("openrouter::") &&
-                    apiKeys.openrouter
-                ) {
-                    const openRouterCost = await fetchOpenRouterCost(
-                        usageData.generation_id,
-                        apiKeys.openrouter,
-                    );
-                    if (openRouterCost) {
-                        costUsd = openRouterCost.cost;
-                        // Use native token counts from OpenRouter
-                        actualPromptTokens = openRouterCost.promptTokens;
-                        actualCompletionTokens =
-                            openRouterCost.completionTokens;
-                    }
-                }
-
-                // Fallback to calculated cost for non-OpenRouter or if fetch failed
-                if (
-                    costUsd === undefined &&
-                    usageData?.prompt_tokens !== undefined &&
-                    usageData?.completion_tokens !== undefined &&
+                    actualPromptTokens !== undefined &&
+                    actualCompletionTokens !== undefined &&
                     modelConfig.promptPricePerToken !== undefined &&
                     modelConfig.completionPricePerToken !== undefined
                 ) {
                     costUsd = calculateCost(
-                        usageData.prompt_tokens,
-                        usageData.completion_tokens,
+                        actualPromptTokens,
+                        actualCompletionTokens,
                         modelConfig.promptPricePerToken,
                         modelConfig.completionPricePerToken,
                     );
                 }
 
-                // Update the message in the database including tool calls if present
-                // Use actual token counts (from OpenRouter when available, otherwise from usage data)
+                // Update the message in the database
                 const totalTokens =
                     actualPromptTokens !== undefined &&
                     actualCompletionTokens !== undefined

@@ -7,16 +7,11 @@
 
 import { ProviderOpenAI } from "./ModelProviders/ProviderOpenAI";
 import { ProviderAnthropic } from "./ModelProviders/ProviderAnthropic";
-import { ProviderOpenRouter } from "./ModelProviders/ProviderOpenRouter";
-import { ProviderPerplexity } from "./ModelProviders/ProviderPerplexity";
+import { ProviderGoogle } from "./ModelProviders/ProviderGoogle";
+import { ProviderGroq } from "./ModelProviders/ProviderGroq";
 import { IProvider } from "./ModelProviders/IProvider";
 import Database from "@tauri-apps/plugin-sql";
 import { readFile } from "@tauri-apps/plugin-fs";
-import { ProviderGoogle } from "./ModelProviders/ProviderGoogle";
-import { ollamaClient } from "./OllamaClient";
-import { ProviderOllama } from "./ModelProviders/ProviderOllama";
-import { ProviderLMStudio } from "./ModelProviders/ProviderLMStudio";
-import { ProviderGrok } from "./ModelProviders/ProviderGrok";
 import posthog from "posthog-js";
 import { UserTool, UserToolCall, UserToolResult } from "./Toolsets";
 import { Attachment } from "./api/AttachmentsAPI";
@@ -153,10 +148,8 @@ export function llmMessageToString(message: LLMMessage): string {
 export type ApiKeys = {
     anthropic?: string;
     openai?: string;
-    perplexity?: string;
-    openrouter?: string;
     google?: string;
-    grok?: string;
+    groq?: string;
 };
 
 export type Model = {
@@ -233,37 +226,16 @@ export type StreamResponseParams = {
 /// Model resolution
 /// ------------------------------------------------------------------------------------------------
 
-export type ProviderName =
-    | "anthropic"
-    | "openai"
-    | "google"
-    | "perplexity"
-    | "openrouter"
-    | "ollama"
-    | "lmstudio"
-    | "grok"
-    | "meta";
+export type ProviderName = "anthropic" | "openai" | "google" | "groq";
 
-/**
- * Returns a human readable label for the provider
- * This is necessary since meta models go through openrouter
- * But users will want to search by "Meta" in the UI
- */
+/** Returns a human readable label for the provider. */
 export function getProviderLabel(modelId: string): string {
-    const providerParts = modelId.split("::");
-
-    // Expected openrouter ID format is "openrouter::meta-llama/llama-4-scout"
-    if (providerParts.length > 1 && providerParts[0] === "openrouter") {
-        const providerLabel = providerParts[1].split("/")[0];
-        if (providerLabel) return providerLabel;
-    }
     return getProviderName(modelId);
 }
 
 /**
  * Returns the provider name from a model id
- * Ex: "openrouter::meta-llama/llama-4-scout" -> "openrouter"
- * Ex: "openai/gpt-4o" -> "openai"
+ * Ex: "openai::gpt-5" -> "openai"
  */
 export function getProviderName(modelId: string): ProviderName {
     if (!modelId) {
@@ -286,16 +258,8 @@ function getProvider(providerName: string): IProvider {
             return new ProviderAnthropic();
         case "google":
             return new ProviderGoogle();
-        case "openrouter":
-            return new ProviderOpenRouter();
-        case "perplexity":
-            return new ProviderPerplexity();
-        case "ollama":
-            return new ProviderOllama();
-        case "lmstudio":
-            return new ProviderLMStudio();
-        case "grok":
-            return new ProviderGrok();
+        case "groq":
+            return new ProviderGroq();
         default:
             throw new Error(`Unknown provider: ${providerName}`);
     }
@@ -330,7 +294,7 @@ export async function saveModelAndDefaultConfig(
         completionPricePerToken?: number;
     },
 ): Promise<void> {
-    // insert or replace is important. this way I can have a refresh where Ollama / LM studio models are set to disabled if they're not running, and enabled if they are
+    // Insert or replace keeps the seed/models in sync across migrations/refreshes.
     await db.execute(
         "INSERT OR REPLACE INTO models (id, display_name, is_enabled, supported_attachment_types, is_internal, prompt_price_per_token, completion_price_per_token) VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
@@ -347,165 +311,6 @@ export async function saveModelAndDefaultConfig(
         "INSERT OR REPLACE INTO model_configs (id, display_name, author, model_id, system_prompt) VALUES (?, ?, ?, ?, ?)",
         [model.id, modelConfigDisplayName, "system", model.id, ""],
     );
-}
-
-/**
- * Downloads models from external sources to refresh the database.
- */
-export async function DEPRECATED_USE_HOOK_INSTEAD_downloadModels(
-    db: Database,
-): Promise<number> {
-    await downloadOpenRouterModels(db);
-    await downloadOllamaModels(db);
-    await downloadLMStudioModels(db);
-    return 0;
-}
-
-/**
- * Downloads models from OpenRouter to refresh the database.
- */
-export async function downloadOpenRouterModels(db: Database): Promise<number> {
-    const response = await fetch("https://openrouter.ai/api/v1/models");
-    if (!response.ok) {
-        console.error("Failed to fetch OpenRouter models");
-        return 0;
-    }
-    const { data: openRouterModels } = (await response.json()) as {
-        data: {
-            id: string;
-            name: string;
-            architecture?: {
-                input_modalities?: string[];
-            };
-            pricing: {
-                prompt: string;
-                completion: string;
-                request?: string;
-                image?: string;
-            };
-        }[];
-    };
-
-    await db.execute(
-        "UPDATE models SET is_enabled = 0 WHERE id LIKE 'openrouter::%'",
-    );
-
-    await Promise.all(
-        openRouterModels.map((model) => {
-            // Check if the model supports images based on API metadata
-            // Use Array.isArray check to ensure input_modalities is an array before calling includes
-            const supportsImages =
-                Array.isArray(model.architecture?.input_modalities) &&
-                model.architecture.input_modalities.includes("image");
-
-            // Parse and validate pricing data
-            const promptPrice = parseFloat(model.pricing.prompt);
-            const completionPrice = parseFloat(model.pricing.completion);
-            const hasPricing =
-                !isNaN(promptPrice) &&
-                !isNaN(completionPrice) &&
-                isFinite(promptPrice) &&
-                isFinite(completionPrice);
-
-            return saveModelAndDefaultConfig(
-                db,
-                {
-                    id: `openrouter::${model.id}`,
-                    displayName: `${model.name}`,
-                    supportedAttachmentTypes: supportsImages
-                        ? ["text", "image", "webpage"]
-                        : ["text", "webpage"],
-                    isEnabled: true,
-                    isInternal: false,
-                },
-                `${model.name}`,
-                hasPricing
-                    ? {
-                          promptPricePerToken: promptPrice,
-                          completionPricePerToken: completionPrice,
-                      }
-                    : undefined,
-            );
-        }),
-    );
-
-    return openRouterModels.length;
-}
-
-/**
- * Downloads models from Ollama to refresh the database.
- */
-export async function downloadOllamaModels(db: Database): Promise<void> {
-    // first, disable all ollama models
-    await db.execute(
-        "UPDATE models SET is_enabled = 0 WHERE id LIKE 'ollama::%'",
-    );
-
-    // health check
-    const health = await ollamaClient.isHealthy();
-    if (!health) {
-        return;
-    }
-
-    const { models } = await ollamaClient.listModels();
-
-    // Then add/update models from Ollama
-    for (const model of models) {
-        await saveModelAndDefaultConfig(
-            db,
-            {
-                id: `ollama::${model.name}`,
-                displayName: `${model.name} (Ollama)`,
-                supportedAttachmentTypes: ["text", "webpage"], // Ollama models currently only support text and webpage
-                isEnabled: true,
-                isInternal: false,
-            },
-            `${model.name} (Ollama)`,
-        );
-    }
-}
-
-/**
- * Downloads models from LM Studio to refresh the database.
- */
-export async function downloadLMStudioModels(db: Database): Promise<void> {
-    try {
-        // Check if LM Studio is accessible
-        // First, disable all existing LM Studio models
-        await db.execute(
-            "UPDATE models SET is_enabled = 0 WHERE id LIKE 'lmstudio::%'",
-        );
-
-        const response = await fetch("http://localhost:1234/v1/models");
-        if (!response.ok) {
-            return;
-        }
-
-        const { data: models } = (await response.json()) as {
-            data: { id: string }[];
-        };
-
-        // Then add/update models from LM Studio
-        for (const model of models) {
-            await saveModelAndDefaultConfig(
-                db,
-                {
-                    id: `lmstudio::${model.id}`,
-                    displayName: `${model.id} (LM Studio)`,
-                    supportedAttachmentTypes: ["text", "webpage"], // LM Studio models currently support text and webpage
-                    isEnabled: true,
-                    isInternal: false,
-                },
-                `${model.id} (LM Studio)`,
-            );
-        }
-    } catch (error) {
-        // If there's an error (e.g., LM Studio is not running), disable all LM Studio models
-        await db.execute(
-            "UPDATE models SET is_enabled = 0 WHERE id LIKE 'lmstudio::%'",
-        );
-        throw error;
-    }
 }
 
 /// ------------------------------------------------------------------------------------------------
@@ -607,12 +412,7 @@ const CONTEXT_LIMIT_PATTERNS: Record<ProviderName, string> = {
     anthropic: "prompt is too long",
     openai: "context window",
     google: "token count",
-    grok: "maximum prompt length",
-    openrouter: "context length",
-    meta: "context window", // best guess
-    lmstudio: "context window", // best guess
-    perplexity: "context window", // best guess
-    ollama: "context window", // best guess
+    groq: "context length",
 };
 
 /**

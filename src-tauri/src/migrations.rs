@@ -2554,5 +2554,54 @@ You have full access to bash commands on the user''''s computer. If you write a 
                 UPDATE projects SET total_cost_usd = 0.0 WHERE total_cost_usd IS NULL;
             "#,
         },
+        Migration {
+            version: 139,
+            description: "prune model providers + models",
+            kind: MigrationKind::Up,
+            sql: r#"
+                -- Keep only a minimal set of models/providers.
+
+                -- 1) Remove model configs for removed models
+                DELETE FROM model_configs
+                WHERE model_id NOT IN (
+                    'anthropic::claude-haiku-4-5-20251001',
+                    'anthropic::claude-sonnet-4-5-20250929',
+                    'anthropic::claude-opus-4-5-20251101',
+                    'openai::gpt-5',
+                    'openai::o3-pro',
+                    'google::gemini-3-flash-preview',
+                    'google::gemini-3-pro-preview',
+                    'groq::llama-3.3-70b-versatile',
+                    'chorus::synthesize'
+                );
+
+                -- 2) Remove models for removed providers
+                DELETE FROM models
+                WHERE id NOT IN (
+                    'anthropic::claude-haiku-4-5-20251001',
+                    'anthropic::claude-sonnet-4-5-20250929',
+                    'anthropic::claude-opus-4-5-20251101',
+                    'openai::gpt-5',
+                    'openai::o3-pro',
+                    'google::gemini-3-flash-preview',
+                    'google::gemini-3-pro-preview',
+                    'groq::llama-3.3-70b-versatile',
+                    'chorus::synthesize'
+                );
+
+                -- 3) Reset selected model configs to valid defaults
+                INSERT OR REPLACE INTO app_metadata (key, value)
+                VALUES ('selected_model_config_chat', 'anthropic::claude-sonnet-4-5-20250929');
+
+                INSERT OR REPLACE INTO app_metadata (key, value)
+                VALUES ('quick_chat_model_config_id', 'anthropic::claude-sonnet-4-5-20250929');
+
+                INSERT OR REPLACE INTO app_metadata (key, value)
+                VALUES (
+                    'selected_model_configs_compare',
+                    '["anthropic::claude-sonnet-4-5-20250929","openai::gpt-5","google::gemini-3-flash-preview","groq::llama-3.3-70b-versatile"]'
+                );
+            "#,
+        },
     ];
 }

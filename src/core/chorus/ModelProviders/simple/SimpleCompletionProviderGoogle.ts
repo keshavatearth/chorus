@@ -5,8 +5,8 @@ import {
     SimpleCompletionMode,
 } from "./ISimpleCompletionProvider";
 
-const DEFAULT_TITLE_MODEL = "gemini-2.5-flash";
-const DEFAULT_SUMMARIZER_MODEL = "gemini-2.5-flash";
+const DEFAULT_TITLE_MODEL = "gemini-3-flash-preview";
+const DEFAULT_SUMMARIZER_MODEL = "gemini-3-flash-preview";
 
 export class SimpleCompletionProviderGoogle
     implements ISimpleCompletionProvider

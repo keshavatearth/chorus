@@ -26,31 +26,11 @@ function isProviderError(error: unknown): error is ProviderError {
 }
 
 function getGoogleModelName(modelName: string): string | undefined {
-    if (
-        [
-            "gemini-2.0-flash-exp",
-            "gemini-2.0-flash-thinking-exp",
-            "gemini-2.0-flash-lite-preview-02-05",
-            "gemini-2.0-pro-exp-02-05",
-            "gemini-2.5-pro",
-            "gemini-2.5-pro-exp-03-25",
-            "gemini-2.0-flash",
-            "gemini-2.5-pro-preview-03-25",
-            "gemini-2.5-flash",
-            "gemini-3-flash-preview",
-            "gemini-3-pro-preview",
-        ].includes(modelName)
-    ) {
-        // allowed model names
-        return modelName;
-    } else if (modelName === "gemini-2.5-pro-latest") {
-        // Alias our internal "latest" config to the stable Gemini API model id.
-        return "gemini-2.5-pro";
-    } else if (modelName === "gemini-2.5-flash-preview-04-17") {
-        // alias deprecated preview model to stable version
-        return "gemini-2.5-flash";
-    }
-    return undefined;
+    return ["gemini-3-flash-preview", "gemini-3-pro-preview"].includes(
+        modelName,
+    )
+        ? modelName
+        : undefined;
 }
 
 // uses OpenAI provider to format the messages

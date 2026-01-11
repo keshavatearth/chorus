@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Models from "../Models";
 import { db } from "../DB";
 import { ModelConfig } from "../Models";
-import { getApiKeys } from "./AppMetadataAPI";
 
 // all
 // --> list models
@@ -71,10 +70,6 @@ type ModelConfigDBRow = {
     completion_price_per_token: number | null;
 };
 
-// Track whether we've attempted to refresh OpenRouter models within
-// the current session, and store the promise if a download is in progress.
-let openRouterDownloadPromise: Promise<number> | null = null;
-
 function readModel(row: ModelDBRow): Models.Model {
     return {
         id: row.id,
@@ -110,21 +105,6 @@ function readModelConfig(row: ModelConfigDBRow): ModelConfig {
 }
 
 export async function fetchModelConfigs() {
-    // Fetch OpenRouter models if we haven't already and the user has an OpenRouter API key.
-    const apiKeys = await getApiKeys();
-    if (apiKeys.openrouter) {
-        // If a download is already in progress, wait for it to complete.
-        // Otherwise, start a new download and store the promise.
-        if (openRouterDownloadPromise) {
-            await openRouterDownloadPromise;
-        } else {
-            openRouterDownloadPromise = Models.downloadOpenRouterModels(db);
-            await openRouterDownloadPromise;
-            // Keep the promise stored so subsequent calls know it completed
-            // (we don't clear it to prevent re-downloads within the session)
-        }
-    }
-
     return (
         await db.select<ModelConfigDBRow[]>(
             `SELECT model_configs.id, model_configs.display_name, model_configs.author,
@@ -308,67 +288,6 @@ export function useSelectedModelConfigsCompare() {
 
 export function useSelectedModelConfigQuickChat() {
     return useQuery(modelConfigQueries.quickChat());
-}
-
-export function useRefreshOpenRouterModels() {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationKey: ["refreshOpenRouterModels"] as const,
-        mutationFn: async () => {
-            await Models.downloadOpenRouterModels(db);
-        },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries(
-                modelConfigQueries.listConfigs(),
-            );
-        },
-    });
-}
-
-export function useRefreshOllamaModels() {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationKey: ["refreshOllamaModels"] as const,
-        mutationFn: async () => {
-            await Models.downloadOllamaModels(db);
-        },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries(
-                modelConfigQueries.listConfigs(),
-            );
-        },
-    });
-}
-
-export function useRefreshLMStudioModels() {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationKey: ["refreshLMStudioModels"] as const,
-        mutationFn: async () => {
-            await Models.downloadLMStudioModels(db);
-        },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries(
-                modelConfigQueries.listConfigs(),
-            );
-        },
-    });
-}
-
-export function useRefreshModels() {
-    const refreshOpenRouterModels = useRefreshOpenRouterModels();
-    const refreshOllamaModels = useRefreshOllamaModels();
-    const refreshLMStudioModels = useRefreshLMStudioModels();
-    return useMutation({
-        mutationKey: ["refreshAllModels"] as const,
-        mutationFn: async () => {
-            await Promise.all([
-                refreshOpenRouterModels.mutateAsync(),
-                refreshOllamaModels.mutateAsync(),
-                refreshLMStudioModels.mutateAsync(),
-            ]);
-        },
-    });
 }
 
 export function useDeleteModelConfig() {

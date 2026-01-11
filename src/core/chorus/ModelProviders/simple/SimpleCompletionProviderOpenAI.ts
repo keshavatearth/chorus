@@ -5,8 +5,8 @@ import {
     SimpleCompletionMode,
 } from "./ISimpleCompletionProvider";
 
-const DEFAULT_TITLE_MODEL = "gpt-5-mini";
-const DEFAULT_SUMMARIZER_MODEL = "gpt-5-mini";
+const DEFAULT_TITLE_MODEL = "gpt-5";
+const DEFAULT_SUMMARIZER_MODEL = "gpt-5";
 
 export class SimpleCompletionProviderOpenAI
     implements ISimpleCompletionProvider

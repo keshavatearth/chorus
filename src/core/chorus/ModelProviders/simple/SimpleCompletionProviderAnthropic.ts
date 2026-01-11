@@ -5,8 +5,8 @@ import {
     SimpleCompletionMode,
 } from "./ISimpleCompletionProvider";
 
-const DEFAULT_TITLE_MODEL = "claude-haiku-4-5";
-const DEFAULT_SUMMARIZER_MODEL = "claude-haiku-4-5";
+const DEFAULT_TITLE_MODEL = "claude-haiku-4-5-20251001";
+const DEFAULT_SUMMARIZER_MODEL = "claude-haiku-4-5-20251001";
 
 export class SimpleCompletionProviderAnthropic
     implements ISimpleCompletionProvider

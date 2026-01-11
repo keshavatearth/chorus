@@ -1,6 +1,6 @@
 #!/bin/bash
 echo "🏋️ Compiling..."
-bun exec tsc || { echo "❌ TypeScript compilation failed"; exit 1; }
+bunx tsc --noEmit || { echo "❌ TypeScript compilation failed"; exit 1; }
 
 echo "👀 Checking out main..."
 git checkout main || { echo "❌ Failed to checkout main"; exit 1; }

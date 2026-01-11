@@ -39,22 +39,10 @@ export default function ApiKeysForm({
             url: "https://aistudio.google.com/apikey",
         },
         {
-            id: "perplexity",
-            name: "Perplexity",
-            placeholder: "pplx-...",
-            url: "https://www.perplexity.ai/account/api/keys",
-        },
-        {
-            id: "openrouter",
-            name: "OpenRouter",
-            placeholder: "sk-or-...",
-            url: "https://openrouter.ai/keys",
-        },
-        {
-            id: "grok",
-            name: "xAI",
-            placeholder: "xai-...",
-            url: "https://console.x.ai/settings/keys",
+            id: "groq",
+            name: "Groq",
+            placeholder: "gsk_...",
+            url: "https://console.groq.com/keys",
         },
         {
             id: "firecrawl",

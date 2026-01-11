@@ -30,20 +30,25 @@ export const BRAINSTORMER_NAMES: {
         provider: ProviderName;
     };
 } = {
-    "2b1c042c-82f8-4913-9cee-03ed71361f03": {
-        longName: "Claude 3.7 Sonnet",
+    "anthropic::claude-sonnet-4-5-20250929": {
+        longName: "Claude Sonnet 4.5",
         shortName: "Claude",
         provider: "anthropic",
     },
-    "google::gemini-2.0-flash-thinking-exp": {
-        longName: "Google Gemini 2.0 Flash Thinking",
+    "google::gemini-3-flash-preview": {
+        longName: "Gemini 3 Flash (Preview)",
         shortName: "Gemini",
         provider: "google",
     },
-    "openai::o3-mini": {
-        longName: "OpenAI o3-mini",
-        shortName: "o3",
+    "openai::gpt-5": {
+        longName: "GPT-5",
+        shortName: "GPT",
         provider: "openai",
+    },
+    "groq::llama-3.3-70b-versatile": {
+        longName: "Groq Llama 3.3 (70B)",
+        shortName: "Llama",
+        provider: "groq",
     },
     // "perplexity::sonar-pro": {
     //     longName: "Perplexity Sonar Pro",
@@ -53,6 +58,6 @@ export const BRAINSTORMER_NAMES: {
 };
 
 export const BRAINSTORMERS: (keyof typeof BRAINSTORMER_NAMES)[] = [
-    "2b1c042c-82f8-4913-9cee-03ed71361f03",
-    "google::gemini-2.0-flash-thinking-exp",
+    "anthropic::claude-sonnet-4-5-20250929",
+    "google::gemini-3-flash-preview",
 ];

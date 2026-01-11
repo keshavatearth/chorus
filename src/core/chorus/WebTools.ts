@@ -1,5 +1,4 @@
 import { fetch } from "@tauri-apps/plugin-http";
-import OpenAI from "openai";
 import { ApiKeys } from "./Models";
 
 type FetchOptions = {
@@ -21,16 +20,6 @@ type SearchResult = {
     error?: string;
 };
 
-type SearchProviderConfig = {
-    name: "perplexity" | "openrouter";
-    baseURL: string;
-    apiKey: string;
-    model: string;
-    defaultHeaders?: Record<string, string | null>;
-};
-
-const OPENROUTER_PERPLEXITY_MODEL = "perplexity/sonar";
-
 function normalizeUrl(url: string): string {
     if (url.startsWith("http://") && !url.startsWith("https://")) {
         return "https://" + url;
@@ -45,47 +34,6 @@ function getErrorMessage(error: unknown): string {
     } else {
         return "Unknown error";
     }
-}
-
-function getSearchProviderConfig(
-    apiKeys: ApiKeys,
-): SearchProviderConfig | null {
-    if (apiKeys.perplexity) {
-        return {
-            name: "perplexity",
-            baseURL: "https://api.perplexity.ai",
-            apiKey: apiKeys.perplexity,
-            model: "sonar",
-            defaultHeaders: {
-                "Content-Type": "application/json",
-                // unset headers that are not supported by the Perplexity API
-                // Perplexity's API does not allow x-stainless-* headers added by the OpenAI JS SDK
-                "x-stainless-arch": null,
-                "x-stainless-lang": null,
-                "x-stainless-os": null,
-                "x-stainless-package-version": null,
-                "x-stainless-retry-count": null,
-                "x-stainless-runtime": null,
-                "x-stainless-runtime-version": null,
-                "x-stainless-timeout": null,
-            },
-        };
-    }
-
-    if (apiKeys.openrouter) {
-        return {
-            name: "openrouter",
-            baseURL: "https://openrouter.ai/api/v1",
-            apiKey: apiKeys.openrouter,
-            model: OPENROUTER_PERPLEXITY_MODEL,
-            defaultHeaders: {
-                "HTTP-Referer": "https://chorus.sh",
-                "X-Title": "Chorus",
-            },
-        };
-    }
-
-    return null;
 }
 
 export class WebTools {
@@ -111,77 +59,14 @@ export class WebTools {
         return response;
     }
 
-    static async search(
-        query: string,
-        apiKeys: ApiKeys,
-    ): Promise<SearchResult> {
-        try {
-            const providerConfig = getSearchProviderConfig(apiKeys);
-
-            if (!providerConfig) {
-                return {
-                    content:
-                        "<web_search_system_message>Please add your Perplexity or OpenRouter API key in Settings to use web search.</web_search_system_message>",
-                    error: "No web search API key configured",
-                };
-            }
-
-            const client = new OpenAI({
-                baseURL: providerConfig.baseURL,
-                apiKey: providerConfig.apiKey,
-                defaultHeaders: providerConfig.defaultHeaders
-                    ? Object.fromEntries(
-                          Object.entries(providerConfig.defaultHeaders).filter(
-                              ([, value]) => value !== null,
-                          ),
-                      )
-                    : undefined,
-                dangerouslyAllowBrowser: true,
-            });
-
-            const completion = await client.chat.completions.create({
-                model: providerConfig.model,
-                messages: [
-                    {
-                        role: "system",
-                        content:
-                            "Search the web for information about the user's query. Provide relevant search results with links to sources.",
-                    },
-                    {
-                        role: "user",
-                        content: query,
-                    },
-                ],
-                stream: false,
-            });
-
-            const content = completion.choices[0]?.message?.content || "";
-
-            // Extract citations if they exist
-            // Perplexity returns citations in the completion object
-            const completionWithCitations =
-                completion as OpenAI.ChatCompletion & {
-                    citations?: string[];
-                };
-            const citations = completionWithCitations.citations;
-            let finalContent = content;
-
-            if (citations && citations.length > 0) {
-                const sources = citations
-                    .map((url, i) => `${i + 1}. [${url}](${url})`)
-                    .join("\n");
-                finalContent += "\n\nSources:\n" + sources;
-            }
-
-            return {
-                content: finalContent,
-            };
-        } catch (error) {
-            return {
-                content: `<web_search_system_message>Error searching the web: ${getErrorMessage(error)}</web_search_system_message>`,
-                error: getErrorMessage(error),
-            };
-        }
+    static search(query: string, apiKeys: ApiKeys): Promise<SearchResult> {
+        void query;
+        void apiKeys;
+        return Promise.resolve({
+            content:
+                "<web_search_system_message>Web search is disabled in this build.</web_search_system_message>",
+            error: "Web search disabled",
+        });
     }
 
     static async fetchWebpage(

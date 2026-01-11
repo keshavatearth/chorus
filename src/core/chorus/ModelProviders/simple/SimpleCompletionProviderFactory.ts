@@ -2,9 +2,9 @@ import { ApiKeys } from "../../Models";
 import { canProceedWithProvider } from "@core/utilities/ProxyUtils";
 import { ISimpleCompletionProvider } from "./ISimpleCompletionProvider";
 import { SimpleCompletionProviderAnthropic } from "./SimpleCompletionProviderAnthropic";
-import { SimpleCompletionProviderOpenRouter } from "./SimpleCompletionProviderOpenRouter";
 import { SimpleCompletionProviderOpenAI } from "./SimpleCompletionProviderOpenAI";
 import { SimpleCompletionProviderGoogle } from "./SimpleCompletionProviderGoogle";
+import { SimpleCompletionProviderGroq } from "./SimpleCompletionProviderGroq";
 
 type ProviderConfig = {
     name: string;
@@ -29,9 +29,9 @@ const PROVIDER_PRECEDENCE: ProviderConfig[] = [
         create: (key) => new SimpleCompletionProviderGoogle(key),
     },
     {
-        name: "openrouter",
-        key: "openrouter",
-        create: (key) => new SimpleCompletionProviderOpenRouter(key),
+        name: "groq",
+        key: "groq",
+        create: (key) => new SimpleCompletionProviderGroq(key),
     },
 ];
 
@@ -62,6 +62,6 @@ export function getSimpleCompletionProvider(
     }
 
     throw new Error(
-        `Please add an Anthropic, OpenAI, Google, or OpenRouter API key in Settings to generate chat titles. ${reasons.join(" ")}`,
+        `Please add an Anthropic, OpenAI, Google, or Groq API key in Settings to generate chat titles. ${reasons.join(" ")}`,
     );
 }

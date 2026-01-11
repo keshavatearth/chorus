@@ -5,12 +5,10 @@ import {
     SimpleCompletionMode,
 } from "./ISimpleCompletionProvider";
 
-const DEFAULT_TITLE_MODEL = "anthropic/claude-haiku-4.5";
-const DEFAULT_SUMMARIZER_MODEL = "anthropic/claude-haiku-4.5";
+const DEFAULT_TITLE_MODEL = "llama-3.3-70b-versatile";
+const DEFAULT_SUMMARIZER_MODEL = "llama-3.3-70b-versatile";
 
-export class SimpleCompletionProviderOpenRouter
-    implements ISimpleCompletionProvider
-{
+export class SimpleCompletionProviderGroq implements ISimpleCompletionProvider {
     constructor(private apiKey: string) {}
 
     async complete(
@@ -18,12 +16,8 @@ export class SimpleCompletionProviderOpenRouter
         params: SimpleCompletionParams,
     ): Promise<string> {
         const client = new OpenAI({
-            baseURL: "https://openrouter.ai/api/v1",
+            baseURL: "https://api.groq.com/openai/v1",
             apiKey: this.apiKey,
-            defaultHeaders: {
-                "HTTP-Referer": "https://chorus.sh",
-                "X-Title": "Chorus",
-            },
             dangerouslyAllowBrowser: true,
         });
 

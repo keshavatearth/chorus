@@ -12,8 +12,7 @@ export interface Settings {
         anthropic?: string;
         openai?: string;
         google?: string;
-        perplexity?: string;
-        openrouter?: string;
+        groq?: string;
         firecrawl?: string;
     };
     quickChat?: {
@@ -21,7 +20,6 @@ export interface Settings {
         modelConfigId?: string;
         shortcut?: string;
     };
-    lmStudioBaseUrl?: string;
     cautiousEnter?: boolean;
 }
 
@@ -76,7 +74,7 @@ export class SettingsManager {
                 apiKeys: {},
                 quickChat: {
                     enabled: true,
-                    modelConfigId: "anthropic::claude-3-5-sonnet-latest",
+                    modelConfigId: "anthropic::claude-sonnet-4-5-20250929",
                     shortcut: "Alt+Space",
                 },
             };

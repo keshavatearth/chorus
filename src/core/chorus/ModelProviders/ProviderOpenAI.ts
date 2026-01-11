@@ -13,7 +13,6 @@ import {
 import { IProvider } from "./IProvider";
 import { canProceedWithProvider } from "@core/utilities/ProxyUtils";
 import { UserToolCall, getUserToolNamespacedName } from "@core/chorus/Toolsets";
-import { O3_DEEP_RESEARCH_SYSTEM_PROMPT } from "@core/chorus/prompts/prompts";
 
 export class ProviderOpenAI implements IProvider {
     async streamResponse({
@@ -27,28 +26,11 @@ export class ProviderOpenAI implements IProvider {
         customBaseUrl,
     }: StreamResponseParams) {
         const modelId = modelConfig.modelId.split("::")[1];
-        if (
-            modelId !== "gpt-4o" &&
-            modelId !== "gpt-4o-mini" &&
-            modelId !== "o1" &&
-            modelId !== "o3-mini" &&
-            modelId !== "gpt-4.5-preview" &&
-            modelId !== "o1-pro" &&
-            modelId !== "gpt-4.1" &&
-            modelId !== "gpt-4.1-mini" &&
-            modelId !== "gpt-4.1-nano" &&
-            modelId !== "o3" &&
-            modelId !== "o4-mini" &&
-            modelId !== "o3-pro" &&
-            modelId !== "o3-deep-research" &&
-            modelId !== "gpt-5" &&
-            modelId !== "gpt-5-mini" &&
-            modelId !== "gpt-5-nano"
-        ) {
+        if (modelId !== "gpt-5" && modelId !== "o3-pro") {
             throw new Error(`Unsupported model: ${modelId}`);
         }
 
-        const imageSupport = modelId !== "o3-mini" && modelId !== "o1";
+        const imageSupport = modelId === "gpt-5";
 
         const { canProceed, reason } = canProceedWithProvider(
             "openai",
@@ -66,14 +48,7 @@ export class ProviderOpenAI implements IProvider {
             llmConversation,
             imageSupport,
         );
-        const isReasoningModel =
-            modelId === "o1" ||
-            modelId === "o1-pro" ||
-            modelId === "o3-mini" ||
-            modelId === "o3" ||
-            modelId === "o3-pro" ||
-            modelId === "o4-mini" ||
-            modelId === "o3-deep-research";
+        const isReasoningModel = modelId === "o3-pro";
 
         // Add system message if needed
         if (isReasoningModel || modelConfig.systemPrompt) {
@@ -82,15 +57,6 @@ export class ProviderOpenAI implements IProvider {
             // Always add formatting message for reasoning models
             if (isReasoningModel) {
                 systemContent = "Markdown formatting re-enabled.";
-            }
-
-            // Add special system prompt for o3-deep-research
-            if (modelId === "o3-deep-research") {
-                if (systemContent) {
-                    systemContent += "\n" + O3_DEEP_RESEARCH_SYSTEM_PROMPT;
-                } else {
-                    systemContent = O3_DEEP_RESEARCH_SYSTEM_PROMPT;
-                }
             }
 
             // Append system prompt if provided
@@ -109,14 +75,8 @@ export class ProviderOpenAI implements IProvider {
         }
 
         // Convert tools to OpenAI format
-        // For o3-deep-research, filter out native web search since we use OpenAI's web_search_preview
-        const filteredTools =
-            modelId === "o3-deep-research"
-                ? tools?.filter((tool) => tool.toolsetName !== "web")
-                : tools;
-
         const openaiTools: Array<OpenAI.Responses.FunctionTool> | undefined =
-            filteredTools?.map((tool) => ({
+            tools?.map((tool) => ({
                 type: "function",
                 name: getUserToolNamespacedName(tool), // name goes at this level for OpenAI
                 description: tool.description,
@@ -144,31 +104,6 @@ export class ProviderOpenAI implements IProvider {
                 },
             }),
         };
-
-        // Add special tools for o3-deep-research
-        if (modelId === "o3-deep-research") {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            createParams.reasoning = {
-                summary: "auto",
-            };
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            createParams.tools = [
-                {
-                    type: "web_search_preview",
-                },
-                {
-                    type: "code_interpreter",
-                    container: {
-                        type: "auto",
-                        file_ids: [],
-                    },
-                },
-                ...(openaiTools || []),
-            ];
-            // o3-deep-research requires tool_choice to be "auto" when using code_interpreter
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            createParams.tool_choice = "auto";
-        }
 
         const client = new OpenAI({
             apiKey: apiKeys.openai,

@@ -18,9 +18,9 @@ Tools:
         - webpage content + `<warning>Content truncated. Call the fetch tool with a start_index of {next_start} to get more content.</warning>`
         - `<error>Markdown conversion failed. You may try again with raw = true.</error>`
         - fetch errors appear like `<error>Error fetching webpage: 403 Unauthorized</error>`
-- `web_search` - Searches the web to produce a report (with citations) on a topic. Uses Perplexity Sonar (via Perplexity or OpenRouter) to produce the report.
+- `web_search` - (Disabled) Previously searched the web to produce a report.
     - `query` (string, required): The topic to search for.
-    - Return values: list of webpages
+    - Return values: `<web_search_system_message>Web search is disabled...</web_search_system_message>`
 */
 
 export class ToolsetWeb extends Toolset {
@@ -92,12 +92,8 @@ export class ToolsetWeb extends Toolset {
                 const result = await WebTools.search(query as string, apiKeys);
                 return result.content;
             },
-            `Search the web to produce a report (with citations) on a topic. Uses Perplexity Sonar to produce the report.
-The query should be a natural-language description of the topic to search for. For example:
-- 'How has SF summer weather typically compared to NYC summer weather?'
-- 'Best resources for learning to code'
-Make sure to use full sentences in your query.
-Assume that the user will not read the report. If you think information in the report is relevant to the user, you should repeat it.`,
+            `Web search is disabled in this build. Use this tool only if you need the system message indicating web search is unavailable.
+If you already have a URL, use web_fetch instead.`,
         );
     }
 }

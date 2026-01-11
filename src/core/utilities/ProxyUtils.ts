@@ -12,9 +12,7 @@ const PROVIDER_TO_API_KEY: Record<string, keyof ApiKeys> = {
     anthropic: "anthropic",
     openai: "openai",
     google: "google",
-    perplexity: "perplexity",
-    openrouter: "openrouter",
-    grok: "grok",
+    groq: "groq",
 };
 
 /**
@@ -24,9 +22,7 @@ const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
     anthropic: "Anthropic",
     openai: "OpenAI",
     google: "Google AI",
-    perplexity: "Perplexity",
-    openrouter: "OpenRouter",
-    grok: "xAI",
+    groq: "Groq",
 };
 
 /**
@@ -54,11 +50,6 @@ export function canProceedWithProvider(
     apiKeys: ApiKeys,
 ): CanProceedResult {
     const apiKeyField = PROVIDER_TO_API_KEY[providerKey];
-
-    // Local models (ollama, lmstudio) don't require API keys
-    if (providerKey === "ollama" || providerKey === "lmstudio") {
-        return { canProceed: true };
-    }
 
     // For providers that need API keys, check if one is configured
     if (!apiKeyField) {

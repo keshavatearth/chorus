@@ -80,29 +80,6 @@ export function useOnboardingStep() {
     return stepValue ? parseInt(stepValue, 10) : 0;
 }
 
-export function useSetShowOpenRouter() {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationKey: ["setShowOpenRouter"] as const,
-        mutationFn: async (show: boolean) => {
-            await db.execute(
-                "INSERT OR REPLACE INTO app_metadata (key, value) VALUES (?, ?)",
-                ["show_openrouter", show ? "true" : "false"],
-            );
-        },
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({
-                queryKey: appMetadataKeys.appMetadata(),
-            });
-        },
-    });
-}
-
-export function useShowOpenRouter() {
-    const { data: appMetadata } = useAppMetadata();
-    return appMetadata?.["show_openrouter"] === "true";
-}
-
 export function useHasDismissedOnboarding() {
     const { data: appMetadata } = useAppMetadata();
     return appMetadata?.["has_dismissed_onboarding"] === "true";
