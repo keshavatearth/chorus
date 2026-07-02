@@ -162,6 +162,51 @@ body {
     }
 }
 
+@layer components {
+    .tiptap {
+        @apply prose prose-sm max-w-none text-foreground;
+    }
+
+    .tiptap p {
+        @apply leading-relaxed;
+    }
+
+    .tiptap h1 {
+        @apply text-3xl font-medium tracking-tight;
+    }
+
+    .tiptap h2 {
+        @apply text-2xl font-medium tracking-tight;
+    }
+
+    .tiptap h3 {
+        @apply text-xl font-medium tracking-tight;
+    }
+
+    .tiptap blockquote {
+        @apply border-l-2 border-muted-foreground/40 pl-4 text-muted-foreground;
+    }
+
+    .tiptap ul,
+    .tiptap ol {
+        @apply pl-6;
+    }
+
+    .tiptap pre {
+        @apply rounded-md border border-border bg-muted/40 p-3 text-sm;
+    }
+
+    .tiptap img {
+        @apply max-w-full rounded-md border border-border/70;
+    }
+
+    .tiptap p.is-editor-empty:first-child::before {
+        content: attr(data-placeholder);
+        @apply float-left h-0 text-muted-foreground/60;
+        pointer-events: none;
+    }
+}
+
 @keyframes synthesisPulse {
     0%,
     20% {

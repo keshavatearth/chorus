@@ -75,6 +75,7 @@ export function ChatInput({
     defaultReplyToModel,
     showScrollButton,
     handleScrollToBottom,
+    placeholderOverride,
 }: {
     chatId: string;
     isNewChat: boolean | undefined;
@@ -87,6 +88,7 @@ export function ChatInput({
     defaultReplyToModel?: string;
     showScrollButton?: boolean;
     handleScrollToBottom?: () => void;
+    placeholderOverride?: string;
 }) {
     const selectedModelConfigsCompare =
         ModelsAPI.useSelectedModelConfigsCompare();
@@ -158,7 +160,8 @@ export function ChatInput({
 
     const [isAnimatingToBottom, setIsAnimatingToBottom] = useState(false);
 
-    const placeholderText = isReply ? "Reply..." : "Ask me anything...";
+    const placeholderText =
+        placeholderOverride ?? (isReply ? "Reply..." : "Ask me anything...");
 
     const settings = useSettings();
 

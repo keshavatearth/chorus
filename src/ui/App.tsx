@@ -29,7 +29,7 @@ import MultiChat from "./components/MultiChat";
 import NewPrompt from "./components/NewPrompt";
 import ListPrompts from "./components/ListPrompts";
 import Onboarding from "./components/Onboarding";
-import ProjectView from "./components/ProjectView";
+import ProjectWorkspace from "./components/writing/ProjectWorkspace";
 import {
     onOpenUrl,
     getCurrent as getCurrentDeepLink,
@@ -205,6 +205,9 @@ function AppContent() {
 
     // Check if we're on a project view page
     const currentProjectId = location.pathname.match(/^\/projects\/(.+)$/)?.[1];
+    const hideSidebar =
+        location.pathname === "/" ||
+        location.pathname.startsWith("/projects/");
 
     useShortcut(
         ["meta", "k"],
@@ -882,7 +885,7 @@ function AppContent() {
                 className={`select-none ${isQuickChatWindow ? "bg-transparent" : "bg-background"}`}
             >
                 <SidebarProvider>
-                    {!isQuickChatWindow && <AppSidebar />}
+                    {!isQuickChatWindow && !hideSidebar && <AppSidebar />}
 
                     {!isQuickChatWindow && <CommandMenu />}
                     <Routes>
@@ -892,7 +895,7 @@ function AppContent() {
                         <Route path="/chat/:chatId" element={<MultiChat />} />
                         <Route
                             path="/projects/:projectId"
-                            element={<ProjectView />}
+                            element={<ProjectWorkspace />}
                         />
                     </Routes>
                     {!isQuickChatWindow && (
